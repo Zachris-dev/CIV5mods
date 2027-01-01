@@ -4,9 +4,10 @@ Target: Civilization V with Brave New World. Two separately installable mods.
 
 ## Preserve and Relocate
 
-- Only a human-controlled worker on an owned tile can initiate packing/salvage, and only on a Great Person improvement over a strategic resource or an antiquity site that the worker's team has already revealed. Hidden resources must not cause an action button to appear, including in its disabled state. Read the resource through the acting team's reveal-aware query; never query the unrevealed resource ID.
+- Only a human-controlled worker (a land civilian with positive work rate and a mine build in the final game database) on an owned tile can initiate packing/salvage, and only on a Great Person improvement over a strategic resource or an antiquity site that the worker's team has already revealed. Hidden resources must not cause an action button to appear, including in its disabled state. Read the resource through the acting team's reveal-aware query; never query the unrevealed resource ID.
 - Packing takes the same base worker work as a mine and must respect game speed and worker modifiers, including Advancing Worker. Recheck eligibility on completion. No AI-initiated packing.
 - Academy, Customs House and Manufactory pack into dedicated undefended civilian units with two movement points, using the game's spaceship booster model by reference and the approved packed-building icon concept. Packing consumes the worker; unpacking consumes the transport, places the corresponding improvement and creates a worker. Preserve the worker's original civilization, including city-states, across those transformations so the base game's return-captured-unit option still makes sense.
+- Preserve the exact eligible worker unit type during ordinary transport, using its stable database type name in native unit script data. Do not overwrite another mod's script data. If captured, legacy, missing or invalid metadata, return the receiving civilization's default worker (including a unique worker replacement), rather than track captures manually. Preserve original civilization in all cases.
 - Ordinary enemy capture transfers the packed transport. Barbarian capture converts it to a worker and loses the improvement. Do not provide a copy of the improvement or extra workers.
 - Holy Site salvage grants 500 faith at Standard speed; scale with game speed. Citadel salvage grants 100 gold and does not change tile ownership or allow Citadel transport. These salvage actions remove the improvement but leave the worker. Use the same restriction on revealed underlying resource/site.
 - An AI can use captured packed units. Prefer legal, owned, unimproved tiles in one of its cities' workable radius; if unavailable, prefer legal improved owned workable tiles without strategic or luxury resources. Do not overwrite another Great Person improvement or landmark. Within a priority, prefer shorter safe reachable routes. No AI packing. The implemented AI adapter uses a revealed-hex shortest-step search, filters visible enemy units and validates native moves. Future enemy movement and full DLL pathfinding are not simulated.
@@ -29,6 +30,9 @@ Target: Civilization V with Brave New World. Two separately installable mods.
 | PR-11 | Holy Site and Citadel salvage | Correct payout, worker remains, no territory change; cannot repeat |
 | PR-12 | Save/load during construction, in transport and after deployment | State preserved; no duplicates or lost ownership |
 | PR-13 | Unit art, icons, stack rules, and compatibility with Advancing Worker | Display and native civilian rules work as intended |
+| PR-14 | Mod-added eligible worker class, including save/load during transport | Exact worker type returned after deployment; normal work modifiers respected |
+| PR-15 | Mod-added worker transport captured by another civilization or city-state | Captor's ordinary worker or unique worker replacement returned; original owner retained |
+| PR-16 | Combat units, ships, or non-mine-building civilians | No pack/salvage control |
 
 ## Less Destructive Archaeology
 

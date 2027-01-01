@@ -29,7 +29,7 @@
     <File md5="D85738DA09AF617FC47710C48F38AE90" import="1">Lua/PRPacking.lua</File>
     <File md5="B6390544847172B7D026FAB5673B5A81" import="1">Lua/PRRoute.lua</File>
     <File md5="7AFFC9824D5552FA045D9E5CAA6BF7A0" import="1">Lua/RelocationRules.lua</File>
-    <File md5="3F83BBA5810C7FB1D783D2BD57C66C11" import="0">UI/PRPanel.lua</File>
+    <File md5="BCBA4829F7EF5030169656F091B409C7" import="0">UI/PRPanel.lua</File>
     <File md5="2558C760F0EBD740C4A4B8192F539C65" import="0">UI/PRPanel.xml</File>
   </Files>
   <Actions>
