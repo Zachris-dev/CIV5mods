@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Mod id="4b5c8687-718e-4ad0-8498-df344ee63df4" version="1">
+  <Properties>
+    <Name>Less Destructive Archaeology</Name>
+    <Teaser>Dig without clearing forests, jungles or marshes. Recovering an artifact or culture leaves the existing improvement intact; choosing a landmark replaces it. Requires Brave New World.</Teaser>
+    <Description>Dig without clearing forests, jungles or marshes. Recovering an artifact or culture leaves the existing improvement intact; choosing a landmark replaces it. Requires Brave New World.</Description>
+    <Authors>Zachris</Authors>
+    <Stability>Alpha</Stability>
+    <HideSetupGame>0</HideSetupGame>
+    <AffectsSavedGames>1</AffectsSavedGames>
+    <MinCompatibleSaveVersion>0</MinCompatibleSaveVersion>
+    <SupportsSinglePlayer>1</SupportsSinglePlayer>
+    <SupportsMultiplayer>0</SupportsMultiplayer>
+    <SupportsHotSeat>0</SupportsHotSeat>
+    <SupportsMac>1</SupportsMac>
+    <ReloadAudioSystem>0</ReloadAudioSystem>
+    <ReloadLandmarkSystem>0</ReloadLandmarkSystem>
+    <ReloadStrategicViewSystem>0</ReloadStrategicViewSystem>
+    <ReloadUnitSystem>0</ReloadUnitSystem>
+  </Properties>
+  <Dependencies>
+    <Dlc id="6DA07636-4123-4018-B643-6575B4EC336B" minversion="0" maxversion="999" />
+  </Dependencies>
+  <References />
+  <Blocks />
+  <Files>
+    <File md5="DC572C09E2974C2E59EB3FBF8B37BDA6" import="0">Database/PreserveFeatures.sql</File>
+    <File md5="93A73C85E6BB4482DEE00BEB505EE6DE" import="0">Lua/LAArchaeology.lua</File>
+    <File md5="73F1B745A34F6D4D3A4EA40FFC00686E" import="0">Lua/LAArchaeology.xml</File>
+    <File md5="BDC59902955DD8C828C9243EA5D6C62A" import="1">Lua/LADigState.lua</File>
+  </Files>
+  <Actions>
+    <OnModActivated>
+      <UpdateDatabase>Database/PreserveFeatures.sql</UpdateDatabase>
+    </OnModActivated>
+  </Actions>
+  <EntryPoints>
+    <EntryPoint type="InGameUIAddin" file="Lua/LAArchaeology.lua">
+      <Name>Less Destructive Archaeology</Name>
+      <Description>Dig without clearing forests, jungles or marshes. Recovering an artifact or culture leaves the existing improvement intact; choosing a landmark replaces it. Requires Brave New World.</Description>
+    </EntryPoint>
+  </EntryPoints>
+</Mod>

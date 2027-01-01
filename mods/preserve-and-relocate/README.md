@@ -1,7 +1,22 @@
-# Preserve and Relocate
+# Preserve and Relocate (v1 alpha)
 
-Relocate selected Great Person improvements when a revealed strategic resource or antiquity site conflicts with them.
+When a human worker stands on an owned Academy, Customs House, Manufactory, Holy Site or Citadel over a **revealed** strategic resource or antiquity site, a separate packing/salvage control appears near the unit panel. No action is shown for an unrevealed site or resource.
 
-**Development status:** Pure Lua decision logic is under test. Worker build missions, unit definitions, native ownership, captures, AI action execution, save/load, art and installation are not yet integrated.
+1. Select the eligible worker and click **Pack improvement** (or the salvage reward). The worker spends normal mine-equivalent work each turn; the old improvement remains until completion. The action can be cancelled, and moving, losing the worker or losing eligibility cancels progress.
+2. An Academy, Customs House or Manufactory becomes a two-move civilian transport. The original worker is consumed.
+3. Move the transport to a legal tile and use the native improvement construction action. It consumes the transport, places the improvement and returns a worker carrying the original civilization-of-origin value.
+4. Instead of producing transports, Holy Site salvage grants 500 faith at Standard speed (scaled by faith percentage), and Citadel salvage grants 100 gold without changing territory. The worker stays.
 
-See [design and acceptance criteria](../../docs/design.md).
+AI civilizations never originate packing jobs. Captured packed units are directed toward legal, owned tiles within three hexes of one of their cities, preferring unimproved tiles to ordinary improvements with neither luxury nor strategic resource. The path search chooses the nearest in hex steps among reachable candidates, avoids visible hostile units and checks native move legality. It does not predict future enemy movement. Barbarians convert captured transports to ordinary workers after the native capture has finished; the packed improvement is lost.
+
+## Advancing Worker
+
+Designed to work alongside [Advancing Worker](https://steamcommunity.com/sharedfiles/filedetails/?id=498947394) by CRaal: no files copied, no worker definitions or promotions replaced, no required dependency. Packing uses `Plot:GetBuildTime(BUILD_MINE, playerID)` and the selected unit's live `WorkRate(false)`. Worker-speed bonuses, build-time modifiers and movement advances are therefore retained by the existing game calculation. Actual combined play remains to be verified.
+
+## Implementation and limits
+
+- A small independent InGameUIAddin provides the pack/salvage command. It avoids replacing the standard UnitPanel, and automatically spends available work on subsequent player turns. It is not a native worker build animation.
+- Packed transports use the existing spaceship booster model and native improvement portraits by reference, plus the original approved packed flags. Actual portrait-atlas coverage, flag readability and UI placement require in-game checks.
+- Native capture, return-civilian, building and consumption logic is preserved. The returned worker is spawned in the BuildFinished callback before the native transport disappears. Temporary civilian stacking and exact return prompts must be tested in-game. If the engine cannot spawn the worker, the native improvement will still have been constructed; the Lua log reports the failure.
+- Barbarian conversion is deliberately deferred until the next safe update or player-turn callback so the native capture has assigned the original owner. Immediate recapture within the same engine command sequence is an edge case requiring a live test.
+- The optional UI extension uses local save data. Network multiplayer and hotseat are not supported. New test games recommended. No claim of compatibility with mods that replace the archaeology or unit mission DLL logic.

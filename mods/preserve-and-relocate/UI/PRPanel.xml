@@ -1,0 +1,8 @@
+<Context ColorSet="Beige_Black" Font="TwCenMT18" FontStyle="Shadow">
+  <Grid ID="PackFrame" Anchor="L,B" Offset="286,116" Size="290,84" Style="Grid9DetailFive140" Hidden="1">
+    <GridButton ID="PackButton" Anchor="C,T" Offset="0,6" Size="272,36" Style="SmallButton">
+      <Label ID="PackLabel" Anchor="C,C" Font="TwCenMT18" />
+    </GridButton>
+    <Label ID="ProgressLabel" Anchor="C,B" Offset="0,12" Font="TwCenMT16" />
+  </Grid>
+</Context>
