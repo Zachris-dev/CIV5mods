@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.log
+*.civ5save
+*.civ5mod
+*.zip
