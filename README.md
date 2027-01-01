@@ -11,6 +11,8 @@ Two independent quality-of-life mods for Civilization V: Brave New World. Both c
 
 ## Installation and Workshop packages
 
+**Installing without Steam Workshop?** See the [step-by-step manual installation guide](docs/manual-installation.md), including a no-account source download option.
+
 Download the `CIV5mods-packages` artifact from a successful GitHub Actions run. Each mod has its own `.civ5mod` (7-Zip, root manifest) for Workshop upload and a manual-install ZIP. Extract a manual-install ZIP into:
 
 ```
