@@ -4,3 +4,5 @@ __pycache__/
 *.civ5save
 *.civ5mod
 *.zip
+
+dist/

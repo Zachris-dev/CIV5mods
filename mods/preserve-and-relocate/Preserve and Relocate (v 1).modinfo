@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Mod id="b60f82b3-e7c8-4210-a3e8-4547c17a604f" version="1">
+  <Properties>
+    <Name>Preserve and Relocate</Name>
+    <Teaser>Pack Great Person improvements when a revealed strategic resource or antiquity site conflicts with them. Recover a worker when deploying a packed improvement. Dismantle Holy Sites and Citadels for a one-time reward. Requires Brave New World.</Teaser>
+    <Description>Pack Great Person improvements when a revealed strategic resource or antiquity site conflicts with them. Recover a worker when deploying a packed improvement. Dismantle Holy Sites and Citadels for a one-time reward. Requires Brave New World.</Description>
+    <Authors>Zachris</Authors>
+    <Stability>Alpha</Stability>
+    <HideSetupGame>0</HideSetupGame>
+    <AffectsSavedGames>1</AffectsSavedGames>
+    <MinCompatibleSaveVersion>0</MinCompatibleSaveVersion>
+    <SupportsSinglePlayer>1</SupportsSinglePlayer>
+    <SupportsMultiplayer>0</SupportsMultiplayer>
+    <SupportsHotSeat>0</SupportsHotSeat>
+    <SupportsMac>1</SupportsMac>
+    <ReloadAudioSystem>0</ReloadAudioSystem>
+    <ReloadLandmarkSystem>0</ReloadLandmarkSystem>
+    <ReloadStrategicViewSystem>1</ReloadStrategicViewSystem>
+    <ReloadUnitSystem>1</ReloadUnitSystem>
+  </Properties>
+  <Dependencies>
+    <Dlc id="6DA07636-4123-4018-B643-6575B4EC336B" minversion="0" maxversion="999" />
+  </Dependencies>
+  <References />
+  <Blocks />
+  <Files>
+    <File md5="CA05E8D02793DB1651CB486A1424ED7F" import="1">Art/PRPackedFlags32.dds</File>
+    <File md5="AA70DB1D0D99F2FB80ECDAE901A8553C" import="0">Database/Transports.sql</File>
+    <File md5="D85738DA09AF617FC47710C48F38AE90" import="1">Lua/PRPacking.lua</File>
+    <File md5="B6390544847172B7D026FAB5673B5A81" import="1">Lua/PRRoute.lua</File>
+    <File md5="7AFFC9824D5552FA045D9E5CAA6BF7A0" import="1">Lua/RelocationRules.lua</File>
+    <File md5="3F83BBA5810C7FB1D783D2BD57C66C11" import="0">UI/PRPanel.lua</File>
+    <File md5="2558C760F0EBD740C4A4B8192F539C65" import="0">UI/PRPanel.xml</File>
+  </Files>
+  <Actions>
+    <OnModActivated>
+      <UpdateDatabase>Database/Transports.sql</UpdateDatabase>
+    </OnModActivated>
+  </Actions>
+  <EntryPoints>
+    <EntryPoint type="InGameUIAddin" file="UI/PRPanel.lua">
+      <Name>Preserve and Relocate</Name>
+      <Description>Pack Great Person improvements when a revealed strategic resource or antiquity site conflicts with them. Recover a worker when deploying a packed improvement. Dismantle Holy Sites and Citadels for a one-time reward. Requires Brave New World.</Description>
+    </EntryPoint>
+  </EntryPoints>
+</Mod>

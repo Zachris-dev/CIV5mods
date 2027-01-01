@@ -64,4 +64,5 @@ function Rules.selectTarget(tiles)
     return best
 end
 
+PR_RelocationRules = Rules
 return Rules
