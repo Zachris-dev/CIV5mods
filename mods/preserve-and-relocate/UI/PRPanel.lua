@@ -7,9 +7,28 @@ local Rules, Packing, Route = PR_RelocationRules, PR_Packing, PR_Route
 local data = Modding.OpenSaveData()
 local saveKey = "Zachris.PR.Packing.v1"
 local mine = GameInfoTypes.BUILD_MINE
-local workerClass = GameInfoTypes.UNITCLASS_WORKER
 local transports, packedFor = {}, {}
 local function flag(value) return value==true or value==1 or value=="1" end
+-- Read the final modded database rather than enumerating worker classes.
+-- Check the capability, not CanBuild on the current (possibly unsuitable) tile.
+local workerTypes = {}
+for build in GameInfo.Unit_Builds{BuildType="BUILD_MINE"} do
+    local row=GameInfo.Units[build.UnitType]
+    if row and row.Domain=="DOMAIN_LAND" and (tonumber(row.Combat) or 0)==0
+        and (tonumber(row.RangedCombat) or 0)==0 and (tonumber(row.WorkRate) or 0)>0 then
+        workerTypes[row.ID]=row.Type
+    end
+end
+local function workerDataPrefix(playerID)
+    return "Zachris.PR.Worker.v1:"..playerID..":"
+end
+local function rememberWorker(transport,worker,playerID)
+    local existing=transport:GetScriptData()
+    -- This is a shared engine field. Never overwrite another mod's data.
+    if existing==nil or existing=="" then
+        transport:SetScriptData(workerDataPrefix(playerID)..workerTypes[worker:GetUnitType()])
+    end
+end
 local types = {
     IMPROVEMENT_ACADEMY="UNIT_PR_PACKED_ACADEMY",
     IMPROVEMENT_CUSTOMS_HOUSE="UNIT_PR_PACKED_CUSTOMS",
@@ -60,6 +79,20 @@ local function workerType(player)
     return GameInfoTypes.UNIT_WORKER
 end
 
+local function deploymentWorkerType(player,transport)
+    local data=transport:GetScriptData()
+    local prefix=workerDataPrefix(player:GetID())
+    if type(data)=="string" and data:sub(1,#prefix)==prefix then
+        local stored=data:sub(#prefix+1)
+        local id=GameInfoTypes[stored]
+        if id and workerTypes[id]==stored then return id end
+    end
+    -- Native capture recreates the transport without script data. It (and
+    -- legacy transports, missing types or foreign script data) uses the
+    -- existing civilization-specific fallback, with original owner retained.
+    return workerType(player)
+end
+
 local function spawn(player, unitType, x, y, originalOwner, allowDisplaced)
     if not unitType then return nil end
     local newUnit=player:InitUnit(unitType,x,y)
@@ -82,7 +115,7 @@ function api.state(playerID,unitID)
     local player=Players[playerID]
     if not player or not player:IsAlive() or not player:IsHuman() then return nil end
     local unit=player:GetUnitByID(unitID)
-    if not live(unit) or unit:GetUnitClassType()~=workerClass or unit:IsEmbarked() then return nil end
+    if not live(unit) or not workerTypes[unit:GetUnitType()] or unit:IsEmbarked() then return nil end
     -- A normal worker mission/automation takes precedence over our custom job.
     if unit:IsAutomated() or unit:GetBuildType()>=0 then return nil end
     local plot=unit:GetPlot()
@@ -111,6 +144,7 @@ function api.complete(state)
         if newUnit then newUnit:Kill(true,-1) end
         return false
     end
+    if newUnit then rememberWorker(newUnit,valid.unit,p:GetID()) end
     plot:SetImprovementType(-1,p:GetID())
     if plot:GetImprovementType()~=-1 then
         if newUnit then newUnit:Kill(true,-1) end
@@ -146,7 +180,7 @@ local function onBuildFinished(playerID,x,y,improvement)
                 local key=Packing.key(playerID,u:GetID())
                 if deployed[key]~=Game.GetGameTurn() then
                     deployed[key]=Game.GetGameTurn()
-                    local worker=spawn(p,workerType(p),x,y,u:GetOriginalOwner(),true)
+                    local worker=spawn(p,deploymentWorkerType(p,u),x,y,u:GetOriginalOwner(),true)
                     if not worker then print("Preserve and Relocate: native deployment finished but worker spawn failed") end
                 end
                 return

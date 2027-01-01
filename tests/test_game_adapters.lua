@@ -41,6 +41,8 @@ GameInfoTypes={
     BUILD_MINE=50,BUILD_ARCHAEOLOGY_DIG=51,UNITCLASS_WORKER=100,
     UNIT_WORKER=1,UNIT_ARCHAEOLOGIST=2,UNIT_PR_PACKED_ACADEMY=3,
     UNIT_PR_PACKED_CUSTOMS=4,UNIT_PR_PACKED_MANUFACTORY=5,
+    UNIT_ADVANCED_WORKER=6,UNIT_UNIQUE_WORKER=7,UNIT_MINE_SOLDIER=8,
+    UNIT_MINE_BOAT=9,UNIT_NO_MINE=10,UNIT_NO_WORK_RATE=11,
     IMPROVEMENT_ACADEMY=8,IMPROVEMENT_CUSTOMS_HOUSE=9,IMPROVEMENT_MANUFACTORY=10,
     IMPROVEMENT_HOLY_SITE=11,IMPROVEMENT_CITADEL=12,IMPROVEMENT_LANDMARK=13,
     IMPROVEMENT_ARCHAEOLOGICAL_DIG=14,RESOURCE_ARTIFACTS=2,RESOURCE_HIDDEN_ARTIFACTS=3,
@@ -63,12 +65,27 @@ for k,v in pairs(GameInfoTypes) do
     if k:match("^IMPROVEMENT_") then improvements[v]={Type=k,CreatedByGreatPerson=v<=12 and 1 or 0,Permanent=0} end
 end
 improvements[20]={Type="IMPROVEMENT_FARM",CreatedByGreatPerson=0,Permanent=0}
-GameInfo={Improvements=improvements,Builds=rows({
+local units,unitBuilds={},{}
+for _,name in ipairs({"UNIT_WORKER","UNIT_ADVANCED_WORKER","UNIT_UNIQUE_WORKER",
+    "UNIT_MINE_SOLDIER","UNIT_MINE_BOAT","UNIT_NO_MINE","UNIT_NO_WORK_RATE"}) do
+    local id=GameInfoTypes[name]
+    local row={ID=id,Type=name,Domain=name=="UNIT_MINE_BOAT" and "DOMAIN_SEA" or "DOMAIN_LAND",
+        Combat=name=="UNIT_MINE_SOLDIER" and 10 or 0,RangedCombat=0,
+        WorkRate=name=="UNIT_NO_WORK_RATE" and 0 or 100}
+    units[id]=row; units[name]=row
+    if name~="UNIT_NO_MINE" then
+        unitBuilds[#unitBuilds+1]={UnitType=name,BuildType="BUILD_MINE"}
+    end
+end
+unitBuilds[#unitBuilds+1]={UnitType="UNIT_NO_MINE",BuildType="BUILD_FARM"}
+GameInfo={Improvements=improvements,Units=units,Unit_Builds=rows(unitBuilds),Builds=rows({
     {ID=60,Type="BUILD_ACADEMY",ImprovementType="IMPROVEMENT_ACADEMY",Kill=1},
     {ID=61,Type="BUILD_CUSTOMS_HOUSE",ImprovementType="IMPROVEMENT_CUSTOMS_HOUSE",Kill=1},
     {ID=62,Type="BUILD_MANUFACTORY",ImprovementType="IMPROVEMENT_MANUFACTORY",Kill=1},
-}),GameSpeeds={[0]={FaithPercent=150}},Civilizations={[0]={Type="CIV_TEST"}},
-    Civilization_UnitClassOverrides=rows({})}
+}),GameSpeeds={[0]={FaithPercent=150}},Civilizations={[0]={Type="CIV_TEST"},[1]={Type="CIV_CAPTURE"}},
+    Civilization_UnitClassOverrides=rows({
+        {CivilizationType="CIV_CAPTURE",UnitClassType="UNITCLASS_WORKER",UnitType="UNIT_UNIQUE_WORKER"}
+    })}
 local includes={
     RelocationRules="mods/preserve-and-relocate/Lua/RelocationRules.lua",
     PRPacking="mods/preserve-and-relocate/Lua/PRPacking.lua",
@@ -135,6 +152,8 @@ local function mkunit(p,kind,plot)
     function u:IsBusy() return false end
     function u:WorkRate(max) return (max or self.moves>0) and self.rate or 0 end
     function u:FinishMoves() self.moves=0 end
+    function u:GetScriptData() return self.scriptData or "" end
+    function u:SetScriptData(v) self.scriptData=v end
     function u:GetOriginalOwner() return self.origin end
     function u:SetOriginalOwner(v) self.origin=v end
     function u:Kill() self.dead=true; removeFromPlot(self) end
@@ -165,7 +184,7 @@ for id=0,3 do
     function p:IsHuman() return self.id==0 end
     function p:IsBarbarian() return self.id==3 end
     function p:IsTurnActive() return self.id==0 end
-    function p:GetCivilizationType() return 0 end
+    function p:GetCivilizationType() return self.id==1 and 1 or 0 end
     function p:GetUnitByID(i) return self.units[i] end
     function p:InitUnit(kind,x) return mkunit(self,kind,plots[x]) end
     function p:ChangeGold(v) self.gold=self.gold+v end
@@ -210,6 +229,66 @@ eq(destination.imp,8,"native deployment")
 eq(transport.dead,true,"native transport consumed")
 eq(assert(find(Players[0],1,destination)).origin,2,"original owner restored on worker")
 
+-- Worker type is discovered from capabilities, not the standard class.
+-- Non-workers cannot pack even if a mod grants a mine build to a combat/naval unit.
+local moddedTile=mkplot(24,0,8,1)
+for _,id in ipairs({8,9,10,11,2}) do
+    local incompatible=mkunit(Players[0],id,moddedTile)
+    selected=incompatible; pulse()
+    eq(Controls.PackFrame.hidden,true,"non-worker cannot pack: "..id)
+    incompatible:Kill()
+end
+local advanced=mkunit(Players[0],6,moddedTile)
+advanced.origin=2; advanced.rate=200; selected=advanced; pulse()
+eq(advanced:GetUnitClassType()~=GameInfoTypes.UNITCLASS_WORKER,true,"different worker class")
+eq(Controls.PackFrame.hidden,false,"modded mine-capable worker can pack")
+Controls.PackButton.click()
+eq(advanced.dead,true,"modded worker consumed")
+local packed=assert(find(Players[0],3,moddedTile))
+eq(packed:GetScriptData(),"Zachris.PR.Worker.v1:0:UNIT_ADVANCED_WORKER","stable type string saved")
+local moddedDest=mkplot(25,0,-1,-1)
+-- Simulate loading the saved transport's script data into a fresh unit.
+local restored=mkunit(Players[0],3,moddedDest)
+restored:SetScriptData(packed:GetScriptData()); restored.origin=packed.origin
+packed:Kill()
+restored:PushMission(MissionTypes.MISSION_BUILD,60)
+eq(moddedDest.imp,8,"modded worker transport deploys")
+eq(restored.dead,true,"modded transport consumed")
+eq(assert(find(Players[0],6,moddedDest)).origin,2,"exact original worker type and owner restored")
+eq(find(Players[0],1,moddedDest),nil,"no extra default worker")
+
+-- Invalid/missing/foreign script data must never spawn an unrelated unit.
+for _,dataValue in ipairs({"","Zachris.PR.Worker.v1:0:UNIT_MISSING",
+    "Zachris.PR.Worker.v1:0:UNIT_MINE_SOLDIER","Zachris.PR.Worker.v1:2:UNIT_ADVANCED_WORKER",
+    "OtherMod:UNIT_ADVANCED_WORKER"}) do
+    local fallbackTile=mkplot(26,0,-1,-1)
+    local fallback=mkunit(Players[0],3,fallbackTile)
+    fallback.origin=2; fallback:SetScriptData(dataValue)
+    fallback:PushMission(MissionTypes.MISSION_BUILD,60)
+    eq(assert(find(Players[0],1,fallbackTile)).origin,2,"safe fallback and original owner")
+    eq(find(Players[0],6,fallbackTile),nil,"no restored advanced worker from invalid metadata")
+end
+
+-- Other mods may already use the transport's shared script data.
+local externalTile=mkplot(27,0,8,1)
+local external=mkunit(Players[0],6,externalTile)
+external.rate=200; selected=external; pulse()
+local init=Players[0].InitUnit
+Players[0].InitUnit=function(self,kind,x)
+    local u=init(self,kind,x)
+    u:SetScriptData("OtherMod-owned")
+    return u
+end
+Controls.PackButton.click()
+Players[0].InitUnit=init
+local externalPacked=assert(find(Players[0],3,externalTile))
+eq(externalPacked:GetScriptData(),"OtherMod-owned","foreign script data untouched")
+eq(external.dead,true,"packing succeeds with occupied script data")
+local externalDest=mkplot(28,0,-1,-1)
+externalPacked.moves=2; externalPacked:PushMission(MissionTypes.MISSION_MOVE_TO,28)
+externalPacked:PushMission(MissionTypes.MISSION_BUILD,60)
+assert(find(Players[0],1,externalDest),"ordinary fallback worker missing")
+
 -- Other two transported types and visible antiquity site.
 for _,case in ipairs({{x=10,imp=9,kind=4,build=61},{x=12,imp=10,kind=5,build=62}}) do
     local t=mkplot(case.x,0,case.imp,3)
@@ -249,7 +328,7 @@ GameEvents.PlayerDoTurn(1)
 eq(bare.imp,8,"AI prefers owned unimproved tile")
 eq(farm.imp,20,"AI did not overwrite farm")
 eq(ai.dead,true,"AI transport consumed")
-eq(assert(find(Players[1],1,bare)).origin,0,"AI returned worker keeps origin")
+eq(assert(find(Players[1],7,bare)).origin,0,"captor's unique worker keeps original owner")
 
 -- Barbarian conversion is deferred until the captured original owner is set.
 local barbTile=mkplot(18,3,-1,-1)
